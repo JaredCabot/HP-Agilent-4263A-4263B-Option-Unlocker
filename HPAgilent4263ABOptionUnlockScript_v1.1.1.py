@@ -2,9 +2,18 @@
 # Near Far Media - v1.0.1 20240516
 # License: MIT - https://opensource.org/license/MIT
 
-import pyvisa  # For GPIB
-import sys     # For exit
-import time    # For sleep
+import argparse  # For command-line options
+import pyvisa    # For GPIB
+import sys       # For exit
+import time      # For sleep
+
+parser = argparse.ArgumentParser(description="Enable options 001 and 002 on an HP/Agilent 4263A/B.")
+parser.add_argument("resource", nargs="?",
+                    help="VISA resource string, e.g. GPIB0::17::INSTR or TCPIP::e5810a::gpib0,17::INSTR "
+                         "(default: auto-discover GPIB devices)")
+parser.add_argument("--backend", default="",
+                    help="PyVISA backend, e.g. '@py' for pyvisa-py (default: system VISA library)")
+args = parser.parse_args()
 
 print("---------------------------------------------------")
 print("|    HP / Agilent 4263A/B Option Unlocker Scrip   |")
@@ -26,21 +35,25 @@ print("unobtanium software to perform the adjustment/calibration.")
 print("We are working on that.....\n")
 input("Press ENTER to continue.\n")
 
-rm = pyvisa.ResourceManager()
-resources = rm.list_resources()
-print("Discovered {} devices".format(len(resources)))
-print(f"{resources}")
-print("Ignoring non-GPIB devices\n")
+rm = pyvisa.ResourceManager(args.backend)
+if args.resource:
+    resources = [args.resource]
+    target_interface = ''  # User named the device explicitly; don't filter by interface
+else:
+    resources = rm.list_resources()
+    target_interface = 'GPIB'  # Interface to search for
+    print("Discovered {} devices".format(len(resources)))
+    print(f"{resources}")
+    print("Ignoring non-GPIB devices\n")
 
 # Variables for our search loop:
 target_device_id = '4263'  # Instrument to search for
 is_found = False            # Whether or not the instrument is found
-target_interface = 'GPIB'   # Interface to search for
 inst_id = None              # Instrument (if found)
 
 # Loop through the list of GPIB devices
 for name in resources:
-    if target_interface in name:
+    if target_interface.upper() in name.upper():
         print(f"Opening device: {name} ...\n")
         try:
             inst = rm.open_resource(name)         # Create instrument variable 'inst'
