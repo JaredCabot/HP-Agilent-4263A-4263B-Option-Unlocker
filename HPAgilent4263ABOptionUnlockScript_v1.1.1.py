@@ -91,7 +91,7 @@ print(f"SCPI Version = {inst_version}")
 if inst_model == "4263A" and float(inst_firmware) < 2.00:
     print("*** This is an outdated firmware, upgrade to 2.00 is recommended ***\n")
     
-if inst_model == "4263B" and float(inst_firmware) < 1.60:
+if inst_model == "4263B" and float(inst_firmware) < 1.06:
     print("*** This is an outdated firmware, upgrade to 1.06 is recommended ***\n")
     
 # Check if options are already enabled and exit if so
