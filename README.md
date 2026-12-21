@@ -2,19 +2,51 @@
 A script to automatically unlock options 001 and 002 on your HP or Agilent 4263A or 4263B LCR meter
 
 
-Install Python and PyVISA, then your choice of Keysight IO Libraries Suite (if using a HPAK USP-GPIB adapter) or National Instruments NI-488.2 software if using an NI GPIB-USB-HS, or whatever respective drivers you need for your GPIB adapter.
+Install Python and PyVISA, then your choice of Keysight IO Libraries Suite (if using a HPAK USB-GPIB adapter) or National Instruments NI-VISA and NI-488.2 software if using an NI GPIB-USB-HS, or whatever respective drivers you need for your GPIB adapter.
 
 It will automatically find and communicate with your 4263B to read the serial number, firmware number, and check if the options are already enabled. (for good measure it'll also tell you if your firmware is out of date).</br>
-If you don't have both options enabled, it'll reset the unit and then run self tests to make sure it is all ok (and tell you what errors it finds, if any).</br>
-Then it'll generate the option codes, write them into the instrument and finally it will verify the written data.
+If you don't have both options enabled, it'll ask before it resets the unit and then run self tests to make sure it is all ok (and tell you what errors it finds, if any).</br>
+(The reset puts the measurement settings back to their defaults, including the cable length back to 0 m, so note down anything you need first.)</br>
+Then it'll ask once more. Before it writes anything, it saves the option data that is in the instrument now to a text file beside the script (`4263_option_backup_<serial>_<date>_<time>.txt`), along with the commands that put it back.</br>
+Then it'll generate the option codes, write them into the instrument and finally it will verify the written data. If the read-back doesn't match, it shows which words differ and what the instrument's error queue says.</br>
+The front panel keys are locked while it writes, and unlocked again when it finishes or stops. (If the meter has stopped answering by then, the script says so, and switching the instrument off and on unlocks them.)
 
-Once you reboot your instrument, it's all good to go. It's as easy as it could possibly be. It's literally as simple as running the script and letting it do all the work. :)
+Once you reboot your instrument, it's all good to go. Run the script once more after the reboot and it'll tell you that all options are already enabled. It's as easy as it could possibly be. It's literally as simple as running the script and letting it do all the work. :)
 
-I have tested it under Windows 10 using an Agilent 83257B USB-GPIB adapter with the Keysight IO Libraries Suite installed, and also a National Instruments GPIB-USB-HS adapter with the NI libraries installed and it works perfectly on both. It should work on any GPIB interfaces that PyVISA supports, let me know how you go with your setup.</br>
-(I found the Keysight software 'just works' a bit better with it's auto discovery of connected devices, but once the NI software can see the instrument, it's smooth sailing).
+The option code is computed from the serial number the instrument reports. If that doesn't look like an HP serial (10 capital letters and digits), the script says so and asks before it goes any further.
+
+## Usage
+
+Run it with no arguments and it searches the GPIB bus for the 4263A/B by itself:
+
+    python HPAgilent4263ABOptionUnlockScript_v1.2.0.py
+
+(On Linux and macOS the command is usually `python3`.)
+
+Some units answer nothing on GPIB until they have had a device clear. If no 4263 answers, the script lists the devices that stayed silent and offers to send them a device clear and ask again (ENTER or y sends it, n leaves them alone).
+
+If the search can't see your instrument, for example when it sits behind a LAN/GPIB gateway such as a Keysight E5810A, give the script the VISA address and it skips the search. Here `e5810a` is the gateway's host name and `17` the meter's GPIB address, so put in your own:
+
+    python HPAgilent4263ABOptionUnlockScript_v1.2.0.py "TCPIP::e5810a::gpib0,17::INSTR"
+
+`--backend` chooses the PyVISA backend. `"@py"` makes PyVISA use pyvisa-py (`pip install pyvisa-py`) instead of the system VISA library, which helps when that library is broken or can't reach your interface:
+
+    python HPAgilent4263ABOptionUnlockScript_v1.2.0.py --backend "@py" "TCPIP::e5810a::gpib0,17::INSTR"
+
+Keep the quotes around `"@py"`: PowerShell drops a bare `@py` from the command line.</br>
+With a GPIB adapter, rather than a LAN gateway, pyvisa-py also needs a GPIB driver it can use: linux-gpib on Linux, or the adapter's own driver with gpib-ctypes.</br>
+`--help` lists the options.
 
 
-Special thanks to Miek for reverse engineering the checksum magic, and nfmax for providing the commands to read and write to memory!
+## Notes
+
+I have tested it under Windows 10 using an Agilent 82357B USB-GPIB adapter with the Keysight IO Libraries Suite installed, and also a National Instruments GPIB-USB-HS adapter with the NI libraries installed and it works perfectly on both. It should work on any GPIB interfaces that PyVISA supports, let me know how you go with your setup.</br>
+(I found the Keysight software 'just works' a bit better with it's auto discovery of connected devices, but once the NI software can see the instrument, it's smooth sailing).</br>
+Christopher Hoover has connected to a 4263B on Linux with pyvisa-py through a Keysight E5810A LAN/GPIB gateway.
+
+
+Special thanks to Miek for reverse engineering the checksum magic, and nfmax for providing the commands to read and write to memory!</br>
+Thanks also to Christopher Hoover (charlieh0tel) for the VISA address and backend options, and for fixing the 4263B firmware check.
 
 
 I have included a clean EPROM dump, just in case you need it. You'll need to change the serial number at the top of the file to match the serial of your unit, which can be accomplished with any decent hex editor.</br>
@@ -24,6 +56,8 @@ Firmware version 1.06 for the 4263B and version 2.00 for the 4263A is included t
 If you find the 20kHz output doesn't work, it needs calibration constants generated by running the instrument through the calibration/adjustment process.
 Unfortunately this requires unobtanium software that doesn't seem to exist any more, and Keysight flatly refuse to provide any support on these units, so replacement software will need to be written.
 This will probably require figuring out how to create the required calibration constants and load them into the instrument, unless someone can provice a copy of the software for reverse engineering and porting to Python.
+
+**Update:** the [4263A/B Service Tool](https://github.com/JaredCabot/HP-Agilent-4263A-4263B-Service-Tool) now does this adjustment.
 
 If you come across a copy of the adjustment software for this or any other of the related instruments, PLEASE send me a copy! :)
 

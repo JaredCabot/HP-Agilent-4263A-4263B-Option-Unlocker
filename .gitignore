@@ -1,0 +1,4 @@
+# Backups the script saves beside itself before it writes
+4263_option_backup_*.txt
+
+__pycache__/

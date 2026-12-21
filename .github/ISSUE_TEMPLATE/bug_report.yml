@@ -14,15 +14,23 @@ body:
     attributes:
       label: Script version
       description: From the file name.
-      placeholder: "v1.1.1"
+      placeholder: "v1.2.0"
     validations:
       required: true
+  - type: input
+    id: command
+    attributes:
+      label: How you started it
+      description: Double-clicked, or the command line you typed, including any VISA address or --backend.
+      placeholder: 'python HPAgilent4263ABOptionUnlockScript_v1.2.0.py --backend "@py" "TCPIP::e5810a::gpib0,17::INSTR"'
+    validations:
+      required: false
   - type: input
     id: instrument
     attributes:
       label: Instrument ID
       description: The model, serial number and firmware version the script printed.
-      placeholder: "HEWLETT-PACKARD,4263B,JP1KE01234,REV01.06"
+      placeholder: "HEWLETT-PACKARD,4263B,JP1KE01234,01.06"
     validations:
       required: true
   - type: input
@@ -52,7 +60,7 @@ body:
     id: visa
     attributes:
       label: VISA layer and GPIB adapter
-      description: The VISA software and its version, and the GPIB interface the instrument is on.
+      description: The VISA software (or pyvisa-py) and its version, and the GPIB interface or gateway the instrument is on.
       placeholder: "NI-VISA 2024 Q3, NI GPIB-USB-HS"
     validations:
       required: true
@@ -61,6 +69,7 @@ body:
     attributes:
       label: Where did it go wrong?
       options:
+        - "Starting the script (Python, PyVISA or the VISA library)"
         - "Finding the instrument on the bus"
         - "Reading the serial number, firmware or options"
         - "Reset and self test"
@@ -81,7 +90,7 @@ body:
     id: output
     attributes:
       label: Console output
-      description: Paste everything the script printed.
+      description: Paste everything the script printed. If the window closed before you could copy it, run the script from a terminal instead.
       render: text
     validations:
       required: false
